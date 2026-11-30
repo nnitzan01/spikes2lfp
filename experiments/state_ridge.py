@@ -14,6 +14,10 @@ Both are reduced to the same per-state sums as region_events.state_stats (region
 deciles of running and pupil over both epochs, engaged 0 / 1): for 'ridge' with the ridge prediction as p,
 for 'rate' with the target as p (so Cov(c, p) is the covariance of the group rate with the target).
 
+Event-locked averages as region_events (event types of explore_task, active and passive_): eta_target,
+eta_prediction (ridge) and eta_contribution (types x lags x groups x targets, NaN for absent groups), for the
+ridge check of the hippocampal novelty result (biology_checks novelty).
+
 usage (from the repo root):
     python -m experiments.state_ridge <session_dir> [--targets 0,1]
 
@@ -27,9 +31,10 @@ import torch
 import config
 import paths
 from analysis.lagged_ridge import fit_select, lagged_features, r2_columns, raised_cosine_basis
-from experiments.explore_task import clean_pupil, layer4_channel
+from experiments.explore_task import (ACTIVE_TYPES, EVENT_WINDOW, auto_rewarded_changes, clean_pupil, event_average,
+                                      layer4_channel, passive_presentations, task_events)
 from experiments.region_events import (GROUP_STATS, GROUPS, N_LEVELS, STATE_EPOCHS, STATE_VARS, STATS, accumulate,
-                                       behaviour_on_bins, epoch_data, state_levels)
+                                       behaviour_on_bins, epoch_data, event_bins, state_levels)
 from experiments.region_ablation import region_masks
 from run_session import SessionPipeline, log, save_npz
 from splits import chunk_bins
@@ -65,7 +70,8 @@ def causal_rate(Z, unit_groups):
     return c / n
 
 
-def run(pipeline, targets=(0, 1)):
+def run(pipeline, targets=(0, 1), seed=config.TORCH_SEED):
+    rng = np.random.default_rng(seed)
     s = pipeline.session
     targets = list(targets)
     masks = region_masks(np.asarray(s.units.structure_acronym))
@@ -96,6 +102,16 @@ def run(pipeline, targets=(0, 1)):
     levels = {e: state_levels(behaviour[e], edges) for e in data}
     levels['passive']['engaged'][:] = -1
 
+    events = {'active': task_events(s.active, s.licks.timestamps, auto_rewarded_changes(s))[0],
+              'passive': task_events(passive_presentations(s), s.licks.timestamps, prefix='passive_')[0]}
+    bins = {e: event_bins(events[e], data[e][2], len(data[e][0])) for e in data}
+    types = [k for k in ACTIVE_TYPES if k in bins['active']] + list(bins['passive'])
+    pre, post = int(round(-EVENT_WINDOW[0] / config.BIN_SIZE)), int(round(EVENT_WINDOW[1] / config.BIN_SIZE))
+    lags = (np.arange(-pre, post) + 0.5) * config.BIN_SIZE * 1e3
+    eta = {k: np.full((len(types), pre + post, len(targets)), np.nan, np.float32) for k in ('eta_target', 'eta_prediction')}
+    eta['eta_contribution'] = np.full((len(types), pre + post, len(GROUPS), len(targets)), np.nan, np.float32)
+    n_events = np.zeros(len(types), int)
+
     n_stats = len(STATS) + len(GROUP_STATS) * len(present)
     shape = (len(STATE_EPOCHS), len(STATE_VARS), N_LEVELS, n_stats, len(targets))
     stats = {k: np.zeros(shape) for k in ('ridge', 'rate')}
@@ -108,6 +124,12 @@ def run(pipeline, targets=(0, 1)):
         rates = causal_rate(X[:n], unit_groups)
         if e == 'active':
             r2_test = r2_columns(y[test], p[test])
+        signals = np.concatenate([y[:n, None, :], p[:, None, :], contrib.transpose(1, 0, 2)], 1)   # bins x (2 + groups) x targets
+        for name, b in bins[e].items():
+            i = types.index(name)
+            m, n_events[i] = event_average(signals, b, pre, post, rng)
+            eta['eta_target'][i], eta['eta_prediction'][i] = m[:, 0], m[:, 1]
+            eta['eta_contribution'][i][:, present] = m[:, 2:]
         for j in range(len(targets)):
             lev = {v: levels[e][v][:n] for v in STATE_VARS}
             for kind, pp, c in (('ridge', p[:, j], contrib[:, :, j]), ('rate', y[:n, j], rates)):
@@ -126,6 +148,7 @@ def run(pipeline, targets=(0, 1)):
             for k in range(len(GROUP_STATS)):
                 full[:, :, :, len(STATS) + i * len(GROUP_STATS) + k] = st[:, :, :, len(STATS) + j * len(GROUP_STATS) + k]
         out[f'{kind}_stats'] = full
+    out.update(eta, event_types=np.array(types), eta_lags_ms=lags, n_events=n_events)
     out.update(groups=np.array(GROUPS), group_n_units=np.array([masks[g].sum() for g in GROUPS]), targets=np.array(targets),
                layer4_channel=l4, ridge_alpha=alpha, ridge_r2_test=r2_test, state_epochs=np.array(STATE_EPOCHS),
                state_vars=np.array(STATE_VARS), stat_names=np.array(STATS + [f'{g}_{k}' for g in GROUPS for k in GROUP_STATS]),

@@ -9,8 +9,8 @@ level (analysis/stats.wilcoxon_mice). Figures go to --figures (default docs/figu
                target (state_ridge.npz, spikes2lfp_v3)
     predictability  held-out R2 and r of the layer 4 prediction (CNN, CNN-LSTM, ridge) by running and pupil decile,
                active test bins and passive replay, with the recorded variance (cf. Raglio et al. 2026)
-    novelty    the hippocampal contribution to the responses to the shared images, novel minus familiar day of the
-               same mouse, against the day-to-day change in hippocampal unit count, firing rate (tables/units_info.csv)
+    novelty    the hippocampal contribution (CNN, CNN-LSTM and, from state_ridge.npz, the lagged ridge) to the
+               responses to the shared images, novel minus familiar day of the same mouse, against the day-to-day change in hippocampal unit count, firing rate (tables/units_info.csv)
                and event-locked firing (explore_task.npz eta_pop); per-unit normalisations; a regression of the log
                ratio on the log ratios of unit count and rate; model-free spike-LFP coupling of the hippocampal units
     overview   the other three candidates in both models: VISp minus other visual cortex in the fraction of R2 lost
@@ -284,7 +284,12 @@ def novelty():
             g = [str(x) for x in d['groups']].index('hippocampus')
             C = d['eta_contribution'][:, :, g, l4][..., [int(t) for t in d['targets']]]      # types x lags x targets
             contrib.setdefault(model, {})[sid] = {t: window_rms(C[i], lags) for i, t in enumerate(types)}
-    pairs = mouse_pairs(set(contrib['CNN']) & set(contrib['CNN-LSTM']))
+    for sid, d in load(TREES['CNN'], 'state_ridge').items():          # lagged ridge, exact group contributions
+        if 'eta_contribution' in d:
+            lags, types = d['eta_lags_ms'], [str(t) for t in d['event_types']]
+            C = d['eta_contribution'][:, :, [str(x) for x in d['groups']].index('hippocampus')]   # types x lags x targets
+            contrib.setdefault('ridge', {})[sid] = {t: window_rms(C[i], lags) for i, t in enumerate(types)}
+    pairs = mouse_pairs(set.intersection(*(set(c) for c in contrib.values())))
     hpc = {sid: hippocampus_session(sid, info) for p in pairs for sid in p}
     pairs = [(f, n) for f, n in pairs if hpc[f]['n'] > 0 and hpc[n]['n'] > 0]
     fam = np.array([f for f, _ in pairs])
@@ -308,7 +313,7 @@ def novelty():
             for j, tn in TARGETS.items():
                 lfp = np.array([hpc[n]['lfp'][t][w, j] - hpc[f]['lfp'][t][w, j] for f, n in pairs])
                 print(f'  {wn:5s} {tn:10s} recorded layer 4 response, RMS diff {mouse_test(lfp, fam)}')
-                for model in TREES:
+                for model in contrib:
                     a = np.array([contrib[model][f][t][w, j] for f, _ in pairs])
                     b = np.array([contrib[model][n][t][w, j] for _, n in pairs])
                     nf, nn = (np.array([hpc[s]['n'] for s in x]) for x in (fam, [n for _, n in pairs]))
@@ -332,8 +337,10 @@ def novelty():
 def novelty_figure(nov, out):
     pairs, hpc, res = nov['pairs'], nov['hpc'], nov['results']
     t, wn, tn = 'image_shared', 'late', 'broadband'
-    fig, ax = plt.subplots(1, 5, figsize=(17, 3.4))
-    for c, model in enumerate(TREES):
+    models = [m for m in ('CNN', 'CNN-LSTM', 'ridge') if (t, wn, tn, m) in res]
+    k0 = len(models)
+    fig, ax = plt.subplots(1, k0 + 3, figsize=(3.4 * (k0 + 3), 3.4))
+    for c, model in enumerate(models):
         r = res[(t, wn, tn, model)]
         a = ax[c]
         a.scatter(r['a'], r['b'], s=14, c=np.log2(r['nn'] / r['nf']), cmap='coolwarm', vmin=-1.5, vmax=1.5)
@@ -343,7 +350,7 @@ def novelty_figure(nov, out):
         a.set_ylabel('novel day', fontsize=8)
         a.set_title(f'{model}: hippocampal contribution\n{t}, {wn} window, {tn} (RMS, z)', fontsize=8)
     r = res[(t, wn, tn, 'CNN')]
-    a = ax[2]
+    a = ax[k0]
     x = np.log10(r['nn'] / r['nf'])
     a.scatter(x, np.log10(r['b'] / r['a']), s=14, color='k')
     a.axhline(0, color='k', lw=0.4)
@@ -351,7 +358,7 @@ def novelty_figure(nov, out):
     a.set_xlabel('log10 hippocampal units, novel / familiar', fontsize=8)
     a.set_ylabel('log10 contribution, novel / familiar (CNN)', fontsize=8)
     a.set_title(f'unit-count control: intercept {r["fit"].params[0]:+.2f} (p {r["fit"].pvalues[0]:.0e})', fontsize=8)
-    a = ax[3]
+    a = ax[k0 + 1]
     pf = np.array([hpc[f]['pop'][t][WINDOWS.index(wn)] for f, _ in pairs])
     pn = np.array([hpc[n]['pop'][t][WINDOWS.index(wn)] for _, n in pairs])
     a.scatter(pf, pn, s=14, color='tab:green')
@@ -360,7 +367,7 @@ def novelty_figure(nov, out):
     a.set_xlabel('familiar day', fontsize=8)
     a.set_ylabel('novel day', fontsize=8)
     a.set_title(f'model free: event-locked hippocampal firing\n{t}, {wn} window (RMS, spikes/s per unit)', fontsize=8)
-    a = ax[4]
+    a = ax[k0 + 2]
     for k, (key, label) in enumerate((('coupling', 'coupling index'), ('coher_2_5', '2-5 Hz coherence'))):
         d = np.array([hpc[n][key] - hpc[f][key] for f, n in pairs])
         a.scatter(np.full(len(d), k) + np.random.default_rng(0).uniform(-0.15, 0.15, len(d)), d, s=10, color='k')
