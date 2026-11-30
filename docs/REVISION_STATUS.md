@@ -945,7 +945,7 @@ argue linear models suffice and blame low wake predictability on unrecorded inpu
   where a second visual-area probe has usable LFP.
 
 ### Ranked ablation, attribution baseline, region clock, robustness: CNN (v3) vs CNN-LSTM (v2) (89 sessions, 2026-11-30)
-`summarize` on both trees (CPU job 30381689). Robustness on v3 has 88 sessions (1112302803 timed out at
+`summarize` on both trees (CPU job 30381689). Robustness on v3 has all 89 sessions (1112302803 timed out at
 12 h; rerun 30381688). Values are medians over sessions; "both" = holds in both models.
 
 **Which unit ranking matters most** (ranked ablation; mean R² drop when 1–20% of units are removed at
@@ -977,11 +977,11 @@ inference, minus the ridge-weight ranking; sessions > 0):
 - Test R² SD over seeds ≤ 0.014 in both. Unit attribution across seeds: Spearman 0.96 / 0.92 / 0.90
   (CNN) and 0.97 / 0.93 / 0.92 (CNN-LSTM); top-10% Jaccard 0.80 / 0.69 / 0.63 and 0.85 / 0.78 / 0.76.
 - Equal units per region, retrained: **per unit, VISp outweighs other visual cortex in every band, in both
-  models**: log10 ratio broadband +0.41 / +0.41 (48/48 mice), 0.5–4 Hz +0.25 / +0.20 (47 / 46 of 48),
-  4–8 Hz +0.27 / +0.19 (47 / 44 of 48). The region order with equal counts matches the full model
+  models**: log10 ratio broadband +0.40 / +0.41 (48/48 mice), 0.5–4 Hz +0.25 / +0.20 (47 / 46 of 48),
+  4–8 Hz +0.25 / +0.19 (47 / 44 of 48). The region order with equal counts matches the full model
   (Spearman 0.9–1.0). So the larger other-visual totals at the slow bands come from unit numbers (230 vs
   49), not stronger units: model-independent, and it reframes the region-removal band result.
-- Retrained ablation over seeds, 0.5–4 Hz: mean-baseline attribution beats ridge on the CNN (+0.022, 77/88)
+- Retrained ablation over seeds, 0.5–4 Hz: mean-baseline attribution beats ridge on the CNN (+0.022, 78/89)
   but not on the CNN-LSTM (+0.002 n.s.).
 
 **Evoked vs trial-specific by region** (region clock; swap = a region's spikes exchanged between
@@ -1083,6 +1083,7 @@ in both models, and model-free rankings match it after retraining.
 ---
 
 ## 7. Change log
+- **2026-11-30** **Robustness on v3 complete (89/89)**: session 1112302803 rerun (job 30381688, 36 h limit, 5 h 11 min). Summary and Fig. 8f rerun; unchanged at two decimals except the equal-count VISp / other-visual 4-8 Hz ratio (+0.27 -> +0.25, 47/48 mice). Seed SD of test R2 0.004 / 0.012 / 0.014; unit Spearman 0.96 / 0.92 / 0.90, top-10% Jaccard 0.80 / 0.69 / 0.63; equal counts log10(VISp / other visual) +0.40 / +0.25 / +0.25 (48 / 47 / 47 of 48 mice, p < 1e-13); retrained ablation at 0.5-4 Hz, attribution minus ridge +0.022 (78/89, p 8e-14). PDF legends updated (`docs/reframed_figures_v3.pdf`).
 - **2026-11-30** **v3 pooled (89 sessions, 65,995 units), statistics and paper figures rerun**; draft PDF
   `docs/reframed_figures_v3.pdf` (built by `docs/build_figures_pdf.py`, legends rewritten for v3). `statistics.csv`
   on v3: all headline claims hold except the Fig. 7B hierarchy gradient, now −0.175 [−0.25, 0.00] per session

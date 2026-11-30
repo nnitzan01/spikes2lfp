@@ -89,7 +89,7 @@ LEGENDS = {
         '<b>d</b> Area mean |attribution per spike| of the higher visual areas against their anatomical hierarchy score; grey dots are '
         'session × area.',
         '<b>e</b> VISp units by layer: |attribution per spike| at the layer 4 channels (session medians).',
-        '<b>f</b> Rank stability of unit attribution across model initialisations (seeds 1-2 vs 0; 88 sessions): Spearman 0.96 / 0.92 / 0.90, '
+        '<b>f</b> Rank stability of unit attribution across model initialisations (seeds 1-2 vs 0; 89 sessions): Spearman 0.96 / 0.92 / 0.90, '
         'top-10% Jaccard 0.80 / 0.69 / 0.63 (broadband / 0.5-4 / 4-8 Hz).']),
 }
 NOTES = {
@@ -98,7 +98,7 @@ NOTES = {
             'rests on the CNN; claims about the biology are kept only where the CNN and the CNN-LSTM agree.',
     'fig4': 'Changed from v2: at 0.5-4 Hz VISp and the other visual areas are tied in the CNN (the CNN-LSTM gave the other visual areas '
             'the slow band). With equal unit counts per region (robustness run), a VISp unit outweighs an other-visual unit in every band '
-            '(log10 ratio +0.41 / +0.25 / +0.27, 47-48/48 mice, both models): the other areas win the envelopes by unit numbers.',
+            '(log10 ratio +0.40 / +0.25 / +0.25, 47-48/48 mice, both models): the other areas win the envelopes by unit numbers.',
     'fig5': '<b>The LGN positive control fails.</b> LGN’s contribution has no stronger layer-4 sink than VISp’s (L4 fraction 0.34 vs '
             '0.38), although its axons target L4 (0.55). The laminar profile of a contribution therefore does not show where a source’s '
             'axons end; the anatomy-match claim is dropped.',
