@@ -864,26 +864,36 @@ model-free correlation.** Share of the layer 4 prediction, running deciles 7–9
 
 ![state](figures/state_midbrain.png)
 
-**2. Smaller hippocampal contribution on the novel day: survives the unit-count and firing-rate
-controls in both models; partly explained by smaller event-locked hippocampal firing (model free).**
+**2. Smaller hippocampal contribution on the novel day: holds in the CNN, the CNN-LSTM and the lagged
+ridge, after the unit-count and firing-rate controls; partly explained by smaller event-locked hippocampal
+firing (model free).**
 Same mouse, images shown on both days (`image_shared`, `change_shared`, `passive_image_shared`).
 - Day-to-day differences in the recording: hippocampal units 212 → 179 (median; p 0.1), total
   hippocampal rate lower on the novel day (p 8e-3), mean rate per unit unchanged (p 0.07).
 - Control: log10(novel / familiar contribution) regressed on log unit-count ratio and log mean-rate
   ratio; the intercept is the change at equal counts and rates. Broadband, late window (100–250 ms):
-  image_shared CNN −0.23 (p 3e-4), CNN-LSTM −0.20 (p 5e-3); change_shared −0.20 (p 2e-4) and −0.20
-  (p 8e-5); passive replay −0.18 (p 4e-3) and −0.15 (p 0.03). About 35% smaller.
+  image_shared CNN −0.23 (p 3e-4), CNN-LSTM −0.20 (p 5e-3), ridge −0.21 (p 3e-3); change_shared −0.20
+  (p 2e-4), −0.20 (p 8e-5), −0.24 (p 2e-6); passive replay −0.18 (p 4e-3), −0.15 (p 0.03), −0.17 (p 0.05).
+  About 35–40% smaller in all three models.
 - Mice whose unit count changes by < 1.5× (32 mice): same effect (e.g. change_shared late CNN 5/32
-  mice up, p 7e-6; CNN-LSTM 4/32, p 8e-5).
+  mice up, p 7e-6; CNN-LSTM 4/32, p 8e-5; ridge 4/32, p 8e-7).
 - Model free: the event-locked hippocampal firing is itself smaller on the novel day (change_shared
   late, per unit p 4e-5; image_shared late, population p 1e-3), and dividing the contribution by it
   removes the change_shared effect (p 0.2–0.3) but not the image_shared early / post-window effect
   (p 1e-2 to 7e-4). Hippocampal 2–5 Hz spike–LFP coherence is slightly lower on the novel day (p 2e-4).
 - Only broadband: at 0.5–4 Hz there is no consistent change (except change_shared late, p 2e-3 / 0.02).
+- **Ridge (2026-11-30, `state_ridge` event-locked contributions, job 30393736):** the same pattern.
+  Broadband raw differences image_shared late 12/41 mice up (p 8e-3), change_shared late 6/41 (p 4e-8),
+  post 8/41 (p 1e-5); per population firing it weakens as in the networks (image late p 0.3, change
+  late p 0.04, change post p 6e-3). 0.5–4 Hz: nothing consistent (change_shared late intercept −0.13,
+  p 0.1).
+- The recorded layer 4 response to the shared images is not smaller on the novel day (broadband
+  image late p 0.7; change late larger, p 4e-3), so the drop is in the hippocampus' share, not in
+  the LFP being predicted.
 - Reading: on the novel day the hippocampus responds less to the shared images and contributes less
-  to the visual cortical LFP; the models agree, and the drop is not a sampling artefact. Not yet
-  checked with the ridge (next: run `state_ridge`-style event contributions, or the region_events
-  ridge variant).
+  to the visual cortical LFP. CNN, CNN-LSTM and ridge agree, and the drop is not a sampling artefact:
+  **model independent**. Candidate to replace Fig. 7 (broadband only; the firing-normalised effect
+  holds mainly after the change and in the post-image window).
 
 ![novelty](figures/novelty_hippocampus.png)
 
@@ -1065,7 +1075,7 @@ in both models, and model-free rankings match it after retraining.
   Update 2026-11-24, checks (section 4, "Model-independence checks"): the midbrain state effect holds
   in CNN, CNN-LSTM and ridge but not in the model-free rate–LFP correlation (an attribution claim, not
   a raw-coupling claim); the novelty effect survives unit-count and rate controls in both models and
-  follows a model-free drop in event-locked hippocampal firing; ridge check of novelty still to do.
+  follows a model-free drop in event-locked hippocampal firing; the ridge gives the same (2026-11-30).
 
 ---
 
@@ -1083,6 +1093,8 @@ in both models, and model-free rankings match it after retraining.
 ---
 
 ## 7. Change log
+- **2026-11-30** **Ridge check of the hippocampal novelty effect: holds** (`state_ridge` rerun with event-locked contributions, job 30393736, 89/89; `biology_checks novelty`). Intercept of log10(novel / familiar) at equal unit count and rate, broadband: image_shared late CNN / CNN-LSTM / ridge −0.23 / −0.20 / −0.21, change_shared late −0.20 / −0.20 / −0.24 (p ≤ 3e-3), passive late −0.18 / −0.15 / −0.17. Unit-count-matched mice (32): ridge change late 4/32 up, p 8e-7. No consistent 0.5–4 Hz effect. Figure `novelty_hippocampus.png` now has a ridge panel. The novelty result is model independent; candidate to replace Fig. 7.
+- **2026-11-30** `pool_sessions.ipynb` on v3 (job 30384544, 5 h 48 min): all 33 code cells ran without errors (24 figures; only tqdm and tight_layout warnings). Output: `claude_scratch/repo_v3/pool_sessions_run.ipynb` on the cluster. Ridge check of the hippocampal novelty effect submitted: `state_ridge` with event-locked ridge contributions, job 30393736.
 - **2026-11-30** **Robustness on v3 complete (89/89)**: session 1112302803 rerun (job 30381688, 36 h limit, 5 h 11 min). Summary and Fig. 8f rerun; unchanged at two decimals except the equal-count VISp / other-visual 4-8 Hz ratio (+0.27 -> +0.25, 47/48 mice). Seed SD of test R2 0.004 / 0.012 / 0.014; unit Spearman 0.96 / 0.92 / 0.90, top-10% Jaccard 0.80 / 0.69 / 0.63; equal counts log10(VISp / other visual) +0.40 / +0.25 / +0.25 (48 / 47 / 47 of 48 mice, p < 1e-13); retrained ablation at 0.5-4 Hz, attribution minus ridge +0.022 (78/89, p 8e-14). PDF legends updated (`docs/reframed_figures_v3.pdf`).
 - **2026-11-30** **v3 pooled (89 sessions, 65,995 units), statistics and paper figures rerun**; draft PDF
   `docs/reframed_figures_v3.pdf` (built by `docs/build_figures_pdf.py`, legends rewritten for v3). `statistics.csv`
