@@ -5,7 +5,7 @@ field potentials in the visual cortex* (Nitzan, Ji & Buzsáki; Nature Communicat
 review). It is updated as each analysis is built, run and reviewed; the change log at the end
 records what changed when.
 
-Last updated: 2026-11-25.
+Last updated: 2026-11-30.
 
 ---
 
@@ -944,6 +944,68 @@ argue linear models suffice and blame low wake predictability on unrecorded inpu
   models. Possible follow-ups: ridge lag kernels by region (their adaptation point), cross-area prediction
   where a second visual-area probe has usable LFP.
 
+### Ranked ablation, attribution baseline, region clock, robustness: CNN (v3) vs CNN-LSTM (v2) (89 sessions, 2026-11-30)
+`summarize` on both trees (CPU job 30381689). Robustness on v3 has 88 sessions (1112302803 timed out at
+12 h; rerun 30381688). Values are medians over sessions; "both" = holds in both models.
+
+**Which unit ranking matters most** (ranked ablation; mean R² drop when 1–20% of units are removed at
+inference, minus the ridge-weight ranking; sessions > 0):
+
+| Ranking | CNN broadband / 0.5–4 / 4–8 Hz | CNN-LSTM broadband / 0.5–4 / 4–8 Hz |
+|---|---|---|
+| attribution, mean baseline | **+0.023 (78/89) / +0.080 (87/89) / +0.078 (89/89)** | **+0.017 (70/89) / +0.033 (73/89) / +0.047 (87/89)** |
+| attribution, zero baseline | +0.020 / −0.002 n.s. / +0.031 | −0.019 / −0.013 / +0.019 |
+| spike–LFP correlation | −0.005 / −0.013 / −0.012 | −0.011 / −0.002 n.s. / −0.014 |
+| attribution per spike | −0.19 / −0.16 / −0.12 | −0.05 / −0.05 / −0.04 |
+| firing rate | −0.29 / −0.24 / −0.16 | −0.28 / −0.16 / −0.12 |
+| random (absolute drop at 5%) | 0.005 | 0.006 |
+
+- Both: the mean-baseline attribution is the best ranking at inference in every band (best in 39–88 of 89
+  sessions); make it the default in the paper (R2 attribution question). The zero-baseline ranking is
+  model dependent.
+- Both: firing rate, STLFP and population coupling rank far worse; Spearman of attribution with firing
+  rate ≈ 0.7, so the top units are not simply the most active ones.
+- Retrained without the top units (the strict test): all good rankings converge. 5% removed costs
+  0.06–0.07 R² broadband (random 0.002); attribution vs ridge weight ≈ 0 (CNN +0.005 / −0.007 at 5 / 20%;
+  CNN-LSTM −0.013 / −0.041); spike–LFP correlation is slightly the best at 20% in both (+0.006 / +0.017).
+  Claim: the units the models rely on are informative in a model-free sense (as good as the ridge and
+  the spike–LFP correlation), not that the network finds units a linear model misses.
+- Per-spike attribution is much worse on v3 (0.13 vs 0.29 mean drop); drop it as a ranking.
+- Completeness of the mean-baseline attribution: 0.003–0.005 (v3).
+
+**Seeds and equal unit counts** (robustness; 3 seeds):
+- Test R² SD over seeds ≤ 0.014 in both. Unit attribution across seeds: Spearman 0.96 / 0.92 / 0.90
+  (CNN) and 0.97 / 0.93 / 0.92 (CNN-LSTM); top-10% Jaccard 0.80 / 0.69 / 0.63 and 0.85 / 0.78 / 0.76.
+- Equal units per region, retrained: **per unit, VISp outweighs other visual cortex in every band, in both
+  models**: log10 ratio broadband +0.41 / +0.41 (48/48 mice), 0.5–4 Hz +0.25 / +0.20 (47 / 46 of 48),
+  4–8 Hz +0.27 / +0.19 (47 / 44 of 48). The region order with equal counts matches the full model
+  (Spearman 0.9–1.0). So the larger other-visual totals at the slow bands come from unit numbers (230 vs
+  49), not stronger units: model-independent, and it reframes the region-removal band result.
+- Retrained ablation over seeds, 0.5–4 Hz: mean-baseline attribution beats ridge on the CNN (+0.022, 77/88)
+  but not on the CNN-LSTM (+0.002 n.s.).
+
+**Evoked vs trial-specific by region** (region clock; swap = a region's spikes exchanged between
+presentations of the same condition, keeping the stimulus-locked part):
+- Residual (trial-specific) R² broadband 0.50 (CNN) / 0.41 (CNN-LSTM), 0.5–4 Hz 0.33 / 0.16; swapping every
+  unit loses 0.90 / 0.77 of it broadband. Both: the prediction is mostly trial-specific.
+- **Hippocampus, both models:** swapping its spikes costs more than removing them (broadband 0.047 vs 0.026
+  CNN; 0.043 vs 0.024 CNN-LSTM; residual R² lost 0.081 / 0.072, 89/89). Its contribution is trial-specific
+  activity, not a stimulus response, and wrong-trial hippocampal spikes actively mislead the prediction.
+- **DG > CA1, both models:** swap costs DG 0.012 / 0.012 broadband (88/88) vs CA1 0.006 / 0.006; residual
+  0.019 / 0.021 vs 0.009 / 0.009. Bears on the DG question (Fig. S3C): the DG units carry trial-specific
+  broadband information in both models.
+- Hippocampus 4–8 Hz again CNN only (swap 0.042 vs 0.005).
+- Midbrain 0.5–4 Hz: swap 0.020 / 0.019, residual 0.027 / 0.025 (both); trial-specific, consistent with the
+  state dependence (above).
+- VISp vs other visual at inference (mean fill), per band: VISp larger broadband (0.39 / 0.35); other
+  visual larger at 4–8 Hz and above in both; 0.5–4 Hz model dependent (CNN VISp 0.30 vs 0.27; CNN-LSTM
+  0.12 vs 0.16).
+
+**New model-independent candidates from these runs:** (1) per-unit VISp dominance in every band once unit
+counts are equal; (2) hippocampal (and especially DG) broadband contribution is trial-specific, and
+wrong-trial spikes cost more than no spikes; (3) mean-baseline attribution ranks units best at inference
+in both models, and model-free rankings match it after retraining.
+
 ---
 
 ## 5. Open issues and decisions
@@ -1021,6 +1083,11 @@ argue linear models suffice and blame low wake predictability on unrecorded inpu
 ---
 
 ## 7. Change log
+- **2026-11-30** **All v3 experiments done**; ranked_ablation, attribution_baseline, region_clock and
+  robustness summarized on v3 and v2 (section 4). Robustness session 1112302803 timed out at 12 h and was
+  resubmitted with 36 h (job 30381688). New model-independent candidates: per-unit VISp dominance at equal
+  counts in every band; trial-specific hippocampal / DG broadband contribution; mean-baseline attribution
+  is the best inference ranking in both models.
 - **2026-11-25** **Predictability by state** (`biology_checks predictability`, job 30192271) and a summary
   of Raglio et al. 2026 (iScience) in section 4: the slow band is more predictable when running in all
   three models, unlike their anesthesia-vs-wake trend.
