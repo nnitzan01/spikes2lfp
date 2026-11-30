@@ -109,9 +109,14 @@ def claims():
     k = per_session('region_clock', clock)
     for g in ('VISp', 'visual_cortex_other', 'hippocampus'):
         add('trial-specific', f'R2 lost swapped - removed, {rf.label(g)}, broadband', {s: v[g][0] for s, v in k.items()})
-    h = per_session('bleed_through', lambda d, ch: S.channel_median(d['ret_r2_timescale'], ch)[:, -1])
+    def without_visp(d, ch):                                        # absent when bleed_through ran without 'visp'
+        names = [str(g) for g in d['retrain_groups']]
+        r = S.channel_median(d['ret_r2_timescale'], ch)[:, -1]
+        return r[names.index('visp')] - r[names.index('all')] if 'visp' in names else None
+    h = {s: v for s, v in per_session('bleed_through', without_visp).items() if v is not None}
     for t, name in ((7, '100-200 Hz'), (8, '200-400 Hz')):
-        add('high bands', f'R2 at 250 ms, retrained without VISp - all units, {name}', {s: v[2, t] - v[0, t] for s, v in h.items()})
+        if h:
+            add('high bands', f'R2 at 250 ms, retrained without VISp - all units, {name}', {s: v[t] for s, v in h.items()})
     ts = per_session('timescale_r2', lambda d, ch: S.channel_median(d['r2_timescale'], ch)[-1]
                      - S.channel_median(np.nanmean(d['r2_timescale_shift'], 0), ch)[-1])
     for t, name in ((7, '100-200 Hz'), (8, '200-400 Hz')):

@@ -298,14 +298,21 @@ def fig2():
     plt.colorbar(im, ax=a, fraction=0.046, label='test R² (mean)')
     a = fig.add_subplot(g[2, 2])
     letter(a, 'I')
-    hb = per_session('bleed_through', lambda d, ch: S.channel_median(d['ret_r2_timescale'], ch)[:, -1])
+    def retrained(d, ch):                                  # 'all' and the comparison group ('visp' in v2, 'near_100' in v3)
+        names = [str(x) for x in d['retrain_groups']]
+        other = 'visp' if 'visp' in names else 'near_100'
+        r = S.channel_median(d['ret_r2_timescale'], ch)[:, -1]
+        return other, r[[names.index('all'), names.index(other)]]
+    hb = per_session('bleed_through', retrained)
+    other = next(iter(hb.values()))[0]
     shown = [1, 5, 6, 7, 8]
     for j, t_ in enumerate(shown):
-        for i, (gname, color) in enumerate(((0, 'k'), (2, 'tab:gray'))):
-            rf.strip(a, [v[gname, t_] for v in hb.values()], j + (i - 0.5) * 0.36, color, width=0.3, s=4)
+        for i, color in enumerate(('k', 'tab:gray')):
+            rf.strip(a, [v[1][i, t_] for v in hb.values()], j + (i - 0.5) * 0.36, color, width=0.3, s=4)
     a.set_xticks(range(len(shown)), [BANDS[t_] for t_ in shown], fontsize=8)
     a.set_ylabel(f'test R², {int(w[-1])} ms smoothing (retrained)')
-    a.set_title('black: all units; grey: retrained without any VISp unit (not spike bleed-through)', fontsize=9)
+    a.set_title('black: all units; grey: retrained without ' + ('any VISp unit' if other == 'visp' else 'units within 100 µm')
+                + ' (not spike bleed-through)', fontsize=9)
     save(fig, 'fig2', 'Figure 2 | Model comparison and performance (v1 Figure 3, updated)')
 
 
@@ -407,7 +414,7 @@ def fig4():
     a.set_ylim(-1.2, 1)
     a.set_xticks(range(5), BANDS[:5])
     a.set_ylabel('VISp − other visual, fraction lost')
-    a.set_title('per session: VISp leads broadband, the network every envelope', fontsize=9)
+    a.set_title('per session: VISp leads broadband, the other visual areas the faster envelopes', fontsize=9)
     a.legend(fontsize=7)
     prof = _profile_rows()
     depth = np.arange(-S.DEPTH_HALF_WIDTH, S.DEPTH_HALF_WIDTH + 1)
@@ -438,7 +445,7 @@ def fig4():
     a.set_xticks(range(len(AREAS)), AREAS, rotation=45)
     a.set_ylabel('fraction of the R² lost')
     a.set_title('single areas (black broadband, green 4-8 Hz)', fontsize=9)
-    save(fig, 'fig4', 'Figure 4 | Two sources: the local population carries the broadband LFP, the visual network the band envelopes')
+    save(fig, 'fig4', 'Figure 4 | Region removal: VISp carries the broadband LFP, the other visual areas the 4-25 Hz envelopes')
 
 
 DEPTH_SMOOTH = np.array([0.25, 0.5, 0.25])            # across neighbouring channels (40 um), per session

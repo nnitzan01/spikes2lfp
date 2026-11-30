@@ -1083,6 +1083,13 @@ in both models, and model-free rankings match it after retraining.
 ---
 
 ## 7. Change log
+- **2026-11-30** **v3 pooled (89 sessions, 65,995 units), statistics and paper figures rerun**; draft PDF
+  `docs/reframed_figures_v3.pdf` (built by `docs/build_figures_pdf.py`, legends rewritten for v3). `statistics.csv`
+  on v3: all headline claims hold except the Fig. 7B hierarchy gradient, now −0.175 [−0.25, 0.00] per session
+  (16/48 mice > 0, p 0.04; mixed slope −0.019, p 0.02; v2 −0.33, p 7e-9): not model independent. VISp − other
+  visual at 0.5–4 Hz (inference) is n.s. on v3. Fixes: the VISp-retrained bleed-through claim / Fig. 2I fall back
+  to the 'near_100' model (v3 bleed_through ran without 'visp'); the notebook tolerates sessions without
+  subcortical units (1104058216, 1105798776). Notebook rerunning with --allow-errors (job 30384544).
 - **2026-11-30** **All v3 experiments done**; ranked_ablation, attribution_baseline, region_clock and
   robustness summarized on v3 and v2 (section 4). Robustness session 1112302803 timed out at 12 h and was
   resubmitted with 36 h (job 30381688). New model-independent candidates: per-unit VISp dominance at equal
